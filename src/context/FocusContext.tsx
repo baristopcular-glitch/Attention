@@ -38,12 +38,16 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   const [newAchievements, setNewAchievements] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
 
+  // Initializing from localStorage on mount: this intentional one-time cascading
+  // render is the standard hydration-safe pattern for client-side storage.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     setStats(getStats());
     setSessions(getSessions());
     setJournal(getJournal());
     setLoaded(true);
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const completeExercise = useCallback(
     (sessionData: Omit<ExerciseSession, "id" | "date">) => {
@@ -55,20 +59,22 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
       saveSession(session);
       setSessions((prev) => [session, ...prev]);
 
-      let updated = { ...stats };
-      updated.totalSessions++;
-      updated.totalMinutes += Math.round(sessionData.durationSeconds / 60);
-      updated = updateStreak(updated);
-      updated = addXP(updated, Math.max(10, Math.round(sessionData.durationSeconds / 6)));
-      const newAch = checkNewAchievements(updated);
-      if (newAch.length > 0) {
-        updated.achievements = [...updated.achievements, ...newAch];
-        setNewAchievements(newAch);
-      }
-      saveStats(updated);
-      setStats(updated);
+      setStats((prev) => {
+        let updated = { ...prev };
+        updated.totalSessions++;
+        updated.totalMinutes += Math.round(sessionData.durationSeconds / 60);
+        updated = updateStreak(updated);
+        updated = addXP(updated, Math.max(10, Math.round(sessionData.durationSeconds / 6)));
+        const newAch = checkNewAchievements(updated);
+        if (newAch.length > 0) {
+          updated.achievements = [...updated.achievements, ...newAch];
+          setNewAchievements(newAch);
+        }
+        saveStats(updated);
+        return updated;
+      });
     },
-    [stats]
+    []
   );
 
   const addJournalEntry = useCallback((entryData: Omit<JournalEntry, "id" | "date">) => {

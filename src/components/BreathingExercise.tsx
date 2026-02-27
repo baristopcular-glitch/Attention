@@ -12,6 +12,7 @@ const PHASES = [
 ];
 
 const TOTAL_CYCLE = PHASES.reduce((a, p) => a + p.duration, 0);
+const INHALE_HOLD_END = PHASES[0].duration + PHASES[1].duration;
 
 export default function BreathingExercise() {
   const { completeExercise } = useFocus();
@@ -20,6 +21,7 @@ export default function BreathingExercise() {
   const [targetCycles, setTargetCycles] = useState(3);
   const [done, setDone] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const completedRef = useRef(false);
 
   const totalDuration = targetCycles * TOTAL_CYCLE;
 
@@ -37,34 +39,42 @@ export default function BreathingExercise() {
   }, [elapsed]);
 
   useEffect(() => {
-    if (isActive && elapsed < totalDuration) {
-      intervalRef.current = setInterval(() => {
-        setElapsed((prev) => {
-          if (prev + 1 >= totalDuration) {
-            setIsActive(false);
-            setDone(true);
-            completeExercise({ type: "breathing", durationSeconds: totalDuration });
-            return totalDuration;
-          }
-          return prev + 1;
-        });
-      }, 1000);
-    }
+    if (!isActive) return;
+
+    intervalRef.current = setInterval(() => {
+      setElapsed((prev) => {
+        if (prev + 1 >= totalDuration) {
+          setIsActive(false);
+          setDone(true);
+          return totalDuration;
+        }
+        return prev + 1;
+      });
+    }, 1000);
+
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [isActive, totalDuration, elapsed, completeExercise]);
+  }, [isActive, totalDuration]);
+
+  useEffect(() => {
+    if (done && !completedRef.current) {
+      completedRef.current = true;
+      completeExercise({ type: "breathing", durationSeconds: totalDuration });
+    }
+  }, [done, completeExercise, totalDuration]);
 
   const phase = getCurrentPhase();
   const cyclesDone = Math.floor(elapsed / TOTAL_CYCLE);
   const circleScale = phase.name === "Breathe In" ? 1 + phase.progress * 0.4
     : phase.name === "Breathe Out" ? 1.4 - phase.progress * 0.4
-    : phase.name === "Hold" && elapsed % TOTAL_CYCLE < 8 ? 1.4 : 1;
+    : phase.name === "Hold" && elapsed % TOTAL_CYCLE < INHALE_HOLD_END ? 1.4 : 1;
 
   const reset = () => {
     setElapsed(0);
     setIsActive(false);
     setDone(false);
+    completedRef.current = false;
   };
 
   return (

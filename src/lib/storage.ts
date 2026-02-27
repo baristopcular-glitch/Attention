@@ -89,7 +89,7 @@ export function saveStats(stats: UserStats): void {
   setItem(STATS_KEY, stats);
 }
 
-const XP_PER_LEVEL = 100;
+export const XP_PER_LEVEL = 100;
 
 export function addXP(stats: UserStats, amount: number): UserStats {
   let xp = stats.xp + amount;

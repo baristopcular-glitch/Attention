@@ -17,12 +17,12 @@ export default function MeditationTimer() {
   const [isActive, setIsActive] = useState(false);
   const [done, setDone] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const completedRef = useRef(false);
 
-  useEffect(() => {
-    if (!isActive && !done) {
-      setRemaining(selectedDuration);
-    }
-  }, [selectedDuration, isActive, done]);
+  const handleDurationChange = (seconds: number) => {
+    setSelectedDuration(seconds);
+    setRemaining(seconds);
+  };
 
   useEffect(() => {
     if (isActive && remaining > 0) {
@@ -31,7 +31,6 @@ export default function MeditationTimer() {
           if (prev <= 1) {
             setIsActive(false);
             setDone(true);
-            completeExercise({ type: "meditation", durationSeconds: selectedDuration });
             return 0;
           }
           return prev - 1;
@@ -41,7 +40,14 @@ export default function MeditationTimer() {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [isActive, remaining, selectedDuration, completeExercise]);
+  }, [isActive, remaining]);
+
+  useEffect(() => {
+    if (done && !completedRef.current) {
+      completedRef.current = true;
+      completeExercise({ type: "meditation", durationSeconds: selectedDuration });
+    }
+  }, [done, completeExercise, selectedDuration]);
 
   const minutes = Math.floor(remaining / 60);
   const seconds = remaining % 60;
@@ -51,6 +57,7 @@ export default function MeditationTimer() {
     setRemaining(selectedDuration);
     setIsActive(false);
     setDone(false);
+    completedRef.current = false;
   };
 
   return (
@@ -116,7 +123,7 @@ export default function MeditationTimer() {
                 {DURATIONS.map((d) => (
                   <button
                     key={d.seconds}
-                    onClick={() => setSelectedDuration(d.seconds)}
+                    onClick={() => handleDurationChange(d.seconds)}
                     className={`rounded-full px-4 py-2 text-sm font-bold transition-colors ${
                       selectedDuration === d.seconds
                         ? "bg-accent-purple text-white"

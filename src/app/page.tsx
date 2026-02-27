@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useFocus } from "@/context/FocusContext";
+import { XP_PER_LEVEL } from "@/lib/storage";
 import ProgressBar from "@/components/ProgressBar";
-
-const XP_PER_LEVEL = 100;
 
 export default function Home() {
   const { stats } = useFocus();

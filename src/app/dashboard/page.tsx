@@ -1,20 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useFocus } from "@/context/FocusContext";
-import { ACHIEVEMENTS } from "@/lib/storage";
+import { ACHIEVEMENTS, XP_PER_LEVEL } from "@/lib/storage";
 import ProgressBar from "@/components/ProgressBar";
-
-const XP_PER_LEVEL = 100;
 
 export default function DashboardPage() {
   const { stats, sessions, journal } = useFocus();
 
+  const [now] = useState(() => Date.now());
+
   const weeklyData = useMemo(() => {
     const days: { label: string; sessions: number; minutes: number }[] = [];
     for (let i = 6; i >= 0; i--) {
-      const date = new Date(Date.now() - i * 86400000);
+      const date = new Date(now - i * 86400000);
       const dateStr = date.toISOString().split("T")[0];
       const dayLabel = date.toLocaleDateString("en-US", { weekday: "short" });
       const daySessions = sessions.filter(
@@ -27,7 +27,7 @@ export default function DashboardPage() {
       });
     }
     return days;
-  }, [sessions]);
+  }, [sessions, now]);
 
   const maxMinutes = Math.max(...weeklyData.map((d) => d.minutes), 1);
 
